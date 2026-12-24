@@ -1,0 +1,29 @@
+name: Compilar APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - name: Compilar
+        env:
+          LLAVE: ${{ secrets.LLAVE }}
+        run: |
+          [ -f proyecto.zip ] || exit 0
+          unzip -o proyecto.zip -d build
+          echo "$LLAVE" | base64 -d > build/yc.keystore
+          cd build
+          gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../YuriCable.apk
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f YuriCable.apk ] || exit 0
+          gh release create v3.${{ github.run_number }} YuriCable.apk --latest --title "Yuri Cable 3.${{ github.run_number }}"
